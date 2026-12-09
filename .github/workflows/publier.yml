@@ -1,0 +1,42 @@
+# Un preset validé (étiquette « approuvé » posée par un membre du dépôt) : vérifié, ajouté à la galerie, l'issue fermée.
+name: Publish an approved preset
+on:
+  issues:
+    types: [labeled]
+permissions:
+  contents: write
+  issues: write
+concurrency: galerie
+jobs:
+  publish:
+    if: github.event.label.name == 'approuvé'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow==11.*
+      - name: Check and add the preset
+        id: add
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/publier.py
+      - name: Commit
+        if: steps.add.outputs.id != ''
+        run: |
+          git config user.name "lucent-gallery"
+          git config user.email "lucent-gallery@users.noreply.github.com"
+          git add index.json presets thumbs
+          git commit -m "Add preset ${{ steps.add.outputs.id }} (#${{ github.event.issue.number }})"
+          git push
+      - name: Answer
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.add.outputs.message }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --repo ${{ github.repository }} --body "${RESULT:-Something went wrong: see the Actions log.}"
+          if [ "${{ steps.add.outputs.id }}" != "" ]; then gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }}; fi

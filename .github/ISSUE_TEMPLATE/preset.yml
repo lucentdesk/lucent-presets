@@ -1,0 +1,31 @@
+name: Share a preset
+description: Send your Lucent preset to the gallery. It appears there once checked.
+title: "Preset: "
+labels: ["preset"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Preset name
+      description: Shown in the gallery.
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Your name or nickname
+      description: Optional. Shown under the preset in the gallery.
+  - type: textarea
+    id: file
+    attributes:
+      label: Preset file
+      description: Drag here the .zip file Lucent showed you (your preset). Only one file.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Sharing
+      options:
+        - label: I made this preset, I have the right to share its background and logos, and I agree that anyone can download it.
+          required: true
