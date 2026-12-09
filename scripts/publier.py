@@ -1,7 +1,7 @@
 """Publie un preset validé : lit le formulaire de l'issue (variables d'environnement ISSUE_BODY, ISSUE_NUMBER),
 télécharge le .zip joint, vérifie que c'est bien un preset Lucent et rien d'autre, puis l'ajoute :
   presets/<id>.lucent, thumbs/<id>.jpg et une entrée dans index.json (les plus récents en premier).
-Les logos d'applis sont retirés (ce sont ceux des marques : la galerie ne les republie pas).
+Un preset n'emporte que l'apparence : blocs, applis et logos sont retirés s'il y en a (anciennes versions).
 Écrit dans GITHUB_OUTPUT : id (vide si refusé) et message (la réponse postée sur l'issue)."""
 import io, json, os, re, sys, unicodedata, urllib.request, zipfile
 from datetime import date
@@ -70,9 +70,6 @@ for n in names:
             Image.open(io.BytesIO(z.read(n))).verify()
         except Exception:
             refuse(n + ' is not a valid image.')
-apps = 0
-for c in ((meta.get('config') or {}).get('categories') or []):
-    apps += len(c.get('apps') or []) if isinstance(c, dict) else 0
 
 # l'aperçu : celui du preset, sinon son fond, en 480 x 270
 src = 'thumb.jpg' if 'thumb.jpg' in names else ('wallpaper.jpg' if 'wallpaper.jpg' in names else None)
@@ -95,15 +92,13 @@ while id_ in taken:
 
 os.makedirs('presets', exist_ok=True); os.makedirs('thumbs', exist_ok=True)
 meta['name'] = name   # le nom choisi dans le formulaire
-for c in ((meta.get('config') or {}).get('categories') or []):
-    for a in (c.get('apps') or []) if isinstance(c, dict) else []:
-        if isinstance(a, dict): a.pop('image', None); a.pop('logo', None)
+meta.pop('config', None)   # l'apparence seulement : pas de blocs ni d'applis
 with zipfile.ZipFile('presets/%s.lucent' % id_, 'w', zipfile.ZIP_DEFLATED) as o:
     for n_ in names:
         if n_.startswith('logos/'): continue
         o.writestr(n_, json.dumps(meta, ensure_ascii=False).encode('utf-8') if n_ == 'preset.json' else z.read(n_))
 im.save('thumbs/%s.jpg' % id_, 'JPEG', quality=85)
-index.insert(0, {'id': id_, 'name': name, 'author': author, 'apps': apps, 'added': date.today().isoformat(),
+index.insert(0, {'id': id_, 'name': name, 'author': author, 'added': date.today().isoformat(),
                  'issue': int(os.environ.get('ISSUE_NUMBER', '0') or 0)})
 with open('index.json', 'w', encoding='utf-8', newline='\n') as f:
     json.dump(index, f, ensure_ascii=False, indent=1)
